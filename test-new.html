@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>测试新版功能</title>
+    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            background: #f0f0f0;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>测试新版功能 - 强制刷新缓存</h1>
+    <div class="timestamp">时间戳: <span id="timestamp"></span></div>
+
+    <div class="test-section">
+        <h2>API密钥设置</h2>
+        <input type="password" id="apiKeyInput" placeholder="请输入API密钥" style="width: 300px; padding: 8px;">
+        <button onclick="saveKey()" style="padding: 8px 16px; margin-left: 10px;">保存密钥</button>
+        <div id="keyStatus"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>测试生成</h2>
+        <button onclick="testGeneration()">测试生成图片</button>
+        <div id="testResult"></div>
+    </div>
+
+    <!-- 加载所有JS文件 -->
+    <script src="js/pinyinHelper.js"></script>
+    <script src="js/themeVocabulary.js"></script>
+    <script src="js/promptGenerator.js"></script>
+    <script src="js/nanoBananaAPI.js?v=2"></script>
+    <script src="js/app.js?v=2"></script>
+
+    <script>
+        // 显示当前时间戳
+        document.getElementById('timestamp').textContent = new Date().toISOString();
+
+        // 每秒更新时间戳
+        setInterval(() => {
+            document.getElementById('timestamp').textContent = new Date().toISOString();
+        }, 1000);
+
+        function saveKey() {
+            const input = document.getElementById('apiKeyInput');
+            const key = input.value.trim();
+
+            if (!key) {
+                alert('请输入API密钥');
+                return;
+            }
+
+            localStorage.setItem('nanoBananaAPIKey', key);
+            input.value = '';
+            document.getElementById('keyStatus').innerHTML = '<span style="color: green;">✅ API密钥已保存</span>';
+            alert('API密钥已保存！');
+        }
+
+        // 检查API密钥状态
+        function checkKeyStatus() {
+            const status = document.getElementById('keyStatus');
+            if (window.nanoBananaAPI && window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                status.innerHTML = '<span style="color: green;">✅ API密钥已设置</span>';
+            } else {
+                status.innerHTML = '<span style="color: orange;">⚠️ 请输入API密钥</span>';
+            }
+        }
+
+        async function testGeneration() {
+            const result = document.getElementById('testResult');
+
+            // 设置测试密钥（如果需要）
+            if (!window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                // 使用一个测试密钥
+                localStorage.setItem('nanoBananaAPIKey', 'nb-5pYz0K4mK2N8oX9T3qL7VfR6JhGgDzW1E');
+            }
+
+            checkKeyStatus();
+
+            result.innerHTML = '<p>开始测试生成...</p>';
+
+            try {
+                const imageUrl = await window.nanoBananaAPI.generateImage(
+                    '一个可爱的卡通苹果，简单背景，适合儿童',
+                    {
+                        aspectRatio: '1:1',
+                        resolution: '512',
+                        outputFormat: 'png'
+                    },
+                    (progress) => {
+                        result.innerHTML = `<p>进度: ${progress.message || '生成中...'}</p>`;
+                    }
+                );
+
+                // 显示结果
+                result.innerHTML = `
+                    <h3>✅ 生成成功！</h3>
+                    <div class="image-container" style="position: relative; display: inline-block;">
+                        <img src="${imageUrl}" style="max-width: 400px; border-radius: 8px;">
+                        <div class="image-overlay">Result Review</div>
+                    </div>
+                    <p>图片URL: <a href="${imageUrl}" target="_blank">${imageUrl}</a></p>
+                `;
+
+            } catch (error) {
+                console.error('生成失败:', error);
+                result.innerHTML = `<p style="color: red;">❌ 生成失败: ${error.message}</p>`;
+            }
+        }
+
+        // 页面加载时检查状态
+        window.onload = () => {
+            setTimeout(checkKeyStatus, 100);
+        };
+    </script>
+</body>
+</html>

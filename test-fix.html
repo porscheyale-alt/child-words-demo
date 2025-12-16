@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>测试修复</title>
+</head>
+<body>
+    <h1>测试API修复</h1>
+    <button onclick="testGeneration()">测试生成</button>
+    <div id="result"></div>
+
+    <script src="js/nanoBananaAPI.js"></script>
+    <script>
+        async function testGeneration() {
+            const result = document.getElementById('result');
+
+            // 设置测试API密钥
+            localStorage.setItem('nanoBananaAPIKey', 'nb-5pYz0K4mK2N8oX9T3qL7VfR6JhGgDzW1E');
+
+            try {
+                result.textContent = '开始测试...';
+                const imageUrl = await window.nanoBananaAPI.generateImage(
+                    '一个简单的苹果，卡通风格',
+                    {
+                        aspectRatio: '1:1',
+                        resolution: '1K',
+                        outputFormat: 'png'
+                    },
+                    (progress) => {
+                        console.log('进度:', progress);
+                        result.textContent = `进度: ${progress.message}`;
+                    }
+                );
+
+                result.innerHTML = `<img src="${imageUrl}" style="max-width: 300px;"><br>生成成功！`;
+            } catch (error) {
+                console.error('错误:', error);
+                result.textContent = `错误: ${error.message}`;
+            }
+        }
+    </script>
+</body>
+</html>

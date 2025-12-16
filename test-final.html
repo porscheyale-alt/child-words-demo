@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>最终测试 - 儿童识字小报生成器</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <style>
+        body {
+            font-family: 'Arial', sans-serif;
+            padding: 20px;
+            max-width: 900px;
+            margin: 0 auto;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .section {
+            margin: 30px 0;
+            padding: 25px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            border-left: 4px solid #4CAF50;
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin: 15px 0;
+        }
+        input[type="password"] {
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 16px;
+            flex: 1;
+            max-width: 400px;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        button:hover {
+            background: #45a049;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        #result {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            min-height: 100px;
+        }
+        .image-container {
+            position: relative;
+            display: inline-block;
+            margin-top: 20px;
+            border: 3px solid #4CAF50;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .image-overlay {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 10px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .success {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        .error {
+            color: #e74c3c;
+            background: #ffebee;
+            padding: 10px;
+            border-radius: 5px;
+            border-left: 4px solid #e74c3c;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎨 儿童识字小报生成器 - 最终测试版</h1>
+
+        <div class="timestamp" id="timestamp"></div>
+
+        <div class="section">
+            <h2>🔑 API密钥设置</h2>
+            <div class="input-group">
+                <input type="password" id="apiKeyInput" placeholder="请输入您的 Nano Banana Pro API 密钥">
+                <button onclick="saveKey()">保存密钥</button>
+            </div>
+            <div id="keyStatus"></div>
+        </div>
+
+        <div class="section">
+            <h2>🚀 测试生成</h2>
+            <p>使用修复后的代码测试图片生成功能</p>
+            <button id="generateBtn" onclick="testGeneration()">开始测试生成</button>
+            <div id="result"></div>
+        </div>
+    </div>
+
+    <!-- 使用版本号3来确保加载最新修复的代码 -->
+    <script src="js/pinyinHelper.js"></script>
+    <script src="js/themeVocabulary.js"></script>
+    <script src="js/promptGenerator.js"></script>
+    <script src="js/nanoBananaAPI.js?v=3"></script>
+    <script src="js/app.js?v=3"></script>
+
+    <script>
+        // 显示时间戳
+        document.getElementById('timestamp').textContent =
+            `页面加载时间: ${new Date().toISOString()}`;
+
+        let isGenerating = false;
+
+        function saveKey() {
+            const input = document.getElementById('apiKeyInput');
+            const key = input.value.trim();
+
+            if (!key) {
+                alert('请输入API密钥');
+                return;
+            }
+
+            localStorage.setItem('nanoBananaAPIKey', key);
+            input.value = '';
+            checkKeyStatus();
+            alert('API密钥已保存！');
+        }
+
+        function checkKeyStatus() {
+            const status = document.getElementById('keyStatus');
+            if (window.nanoBananaAPI && window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                status.innerHTML = '<span class="success">✅ API密钥已设置</span>';
+            } else {
+                status.innerHTML = '<span style="color: orange;">⚠️ 请输入API密钥</span>';
+            }
+        }
+
+        async function testGeneration() {
+            if (isGenerating) {
+                alert('正在生成中，请稍候...');
+                return;
+            }
+
+            const result = document.getElementById('result');
+            const button = document.getElementById('generateBtn');
+            const startTime = Date.now();
+
+            // 检查API密钥
+            if (!window.nanoBananaAPI || !window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                result.innerHTML = '<p class="error">请先设置API密钥</p>';
+                return;
+            }
+
+            isGenerating = true;
+            button.disabled = true;
+            button.innerHTML = '<span class="loading"></span>生成中...';
+
+            try {
+                result.innerHTML = '<p>🎯 开始生成测试图片...</p>';
+
+                // 简单的测试提示词
+                const testPrompt = '一个可爱的红苹果，卡通风格，白色背景，适合儿童';
+
+                console.log('=== 开始生成 ===');
+                console.log('提示词:', testPrompt);
+
+                const imageUrl = await window.nanoBananaAPI.generateImage(
+                    testPrompt,
+                    {
+                        aspectRatio: '1:1',
+                        resolution: '1K',
+                        outputFormat: 'png'
+                    },
+                    (progress) => {
+                        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                        console.log('进度:', progress);
+
+                        let statusText = '生成中...';
+                        if (progress.status === 'success') {
+                            statusText = '✅ 生成完成！';
+                        } else if (progress.status === 'error') {
+                            statusText = '❌ 生成失败';
+                        }
+
+                        result.innerHTML = `<p>${statusText} (已用时: ${elapsed}秒)</p>`;
+                    }
+                );
+
+                const totalTime = Math.floor((Date.now() - startTime) / 1000);
+                console.log('=== 生成成功 ===');
+                console.log('总用时:', totalTime, '秒');
+                console.log('图片URL:', imageUrl);
+
+                // 显示成功结果
+                result.innerHTML = `
+                    <h3 class="success">🎉 生成成功！</h3>
+                    <p><strong>总用时:</strong> ${totalTime} 秒</p>
+                    <div class="image-container">
+                        <img src="${imageUrl}" style="max-width: 400px; display: block;" alt="生成的图片">
+                        <div class="image-overlay">Result Review</div>
+                    </div>
+                    <p style="margin-top: 20px;">
+                        <strong>图片URL:</strong><br>
+                        <a href="${imageUrl}" target="_blank" style="color: #2196F3; word-break: break-all;">${imageUrl}</a>
+                    </p>
+                    <button onclick="downloadImage('${imageUrl}')" style="margin-top: 10px;">💾 下载图片</button>
+                `;
+
+            } catch (error) {
+                const totalTime = Math.floor((Date.now() - startTime) / 1000);
+                console.error('=== 生成失败 ===');
+                console.error('错误:', error);
+
+                result.innerHTML = `
+                    <h3 class="error">❌ 生成失败</h3>
+                    <p><strong>用时:</strong> ${totalTime} 秒</p>
+                    <div class="error">
+                        <strong>错误信息:</strong> ${error.message}
+                    </div>
+                    <details style="margin-top: 10px;">
+                        <summary>查看详细错误信息</summary>
+                        <pre style="background: #f5f5f5; padding: 10px; border-radius: 5px; overflow-x: auto; margin-top: 10px;">${error.stack || '无堆栈信息'}</pre>
+                    </details>
+                `;
+            } finally {
+                isGenerating = false;
+                button.disabled = false;
+                button.innerHTML = '开始测试生成';
+            }
+        }
+
+        function downloadImage(imageUrl) {
+            const link = document.createElement('a');
+            link.href = imageUrl;
+            link.download = `测试图片_${Date.now()}.png`;
+            link.target = '_blank';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 页面加载完成后检查密钥状态
+        window.addEventListener('load', () => {
+            // 等待脚本加载
+            setTimeout(() => {
+                if (window.nanoBananaAPI) {
+                    checkKeyStatus();
+                } else {
+                    console.error('nanoBananaAPI 未加载');
+                }
+            }, 500);
+        });
+
+        // 清除控制台
+        console.clear();
+        console.log('%c儿童识字小报生成器 - 最终测试版', 'color: #4CAF50; font-size: 20px; font-weight: bold;');
+    </script>
+</body>
+</html>

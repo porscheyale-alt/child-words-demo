@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>强制缓存刷新测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test-section {
+            background: #f0f0f0;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+        }
+        .cache-info {
+            background: #e3f2fd;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 12px;
+            margin-top: 10px;
+        }
+        .version-info {
+            background: #fff3cd;
+            padding: 10px;
+            border-radius: 5px;
+            margin: 10px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>强制缓存刷新测试</h1>
+
+    <div class="cache-info">
+        <h3>⚠️ 缓存问题说明</h3>
+        <p>如果浏览器缓存的旧版本JS文件，会导致API调用失败。此页面使用时间戳强制刷新缓存。</p>
+        <div class="version-info">
+            <strong>当前时间戳：</strong> <span id="timestamp"></span>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>API密钥设置</h2>
+        <input type="password" id="apiKeyInput" placeholder="请输入API密钥" style="width: 300px; padding: 8px;">
+        <button onclick="saveKey()" style="padding: 8px 16px; margin-left: 10px;">保存密钥</button>
+        <div id="keyStatus"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>快速测试生成</h2>
+        <p>使用简单提示词测试，生成速度更快</p>
+        <button onclick="testQuickGeneration()">快速测试生成</button>
+        <div id="testResult"></div>
+    </div>
+
+    <!-- 使用时间戳强制刷新缓存 -->
+    <script>
+        // 显示当前时间戳
+        const now = new Date();
+        const timestamp = now.getTime();
+        document.getElementById('timestamp').textContent = now.toISOString();
+
+        // 动态加载JS文件，带时间戳
+        const scripts = [
+            'js/pinyinHelper.js',
+            'js/themeVocabulary.js',
+            'js/promptGenerator.js',
+            `js/nanoBananaAPI.js?v=${timestamp}`,
+            `js/app.js?v=${timestamp}`
+        ];
+
+        scripts.forEach(src => {
+            const script = document.createElement('script');
+            script.src = src;
+            document.head.appendChild(script);
+        });
+
+        // 等待所有脚本加载完成
+        let loadedScripts = 0;
+        scripts.forEach(src => {
+            const script = document.querySelector(`script[src="${src}"]`);
+            if (script) {
+                script.onload = () => {
+                    loadedScripts++;
+                    if (loadedScripts === scripts.length) {
+                        console.log('所有脚本已加载完成');
+                        initializeApp();
+                    }
+                };
+            }
+        });
+    </script>
+
+    <script>
+        function saveKey() {
+            const input = document.getElementById('apiKeyInput');
+            const key = input.value.trim();
+
+            if (!key) {
+                alert('请输入API密钥');
+                return;
+            }
+
+            localStorage.setItem('nanoBananaAPIKey', key);
+            input.value = '';
+            document.getElementById('keyStatus').innerHTML = '<span style="color: green;">✅ API密钥已保存</span>';
+
+            // 清除可能的旧缓存
+            console.clear();
+            console.log('API密钥已更新，缓存已清除');
+        }
+
+        function initializeApp() {
+            // 检查API密钥状态
+            function checkKeyStatus() {
+                const status = document.getElementById('keyStatus');
+                if (window.nanoBananaAPI && window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                    status.innerHTML = '<span style="color: green;">✅ API密钥已设置</span>';
+                } else {
+                    status.innerHTML = '<span style="color: orange;">⚠️ 请输入API密钥</span>';
+                }
+            }
+
+            // 延迟检查，确保nanoBananaAPI已加载
+            setTimeout(checkKeyStatus, 500);
+        }
+
+        async function testQuickGeneration() {
+            const result = document.getElementById('testResult');
+            const startTime = Date.now();
+
+            // 检查API密钥
+            if (!window.nanoBananaAPI || !window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                result.innerHTML = '<p style="color: red;">请先设置API密钥</p>';
+                return;
+            }
+
+            result.innerHTML = '<p>开始快速测试生成...</p>';
+
+            try {
+                // 使用非常简单的提示词
+                const simplePrompt = '一个红苹果，卡通风格，白色背景';
+
+                console.log('开始生成，时间:', new Date().toISOString());
+                console.log('API密钥状态:', window.nanoBananaAPI.APIKeyManager.hasKey() ? '已设置' : '未设置');
+
+                const imageUrl = await window.nanoBananaAPI.generateImage(
+                    simplePrompt,
+                    {
+                        aspectRatio: '1:1',
+                        resolution: '1K',  // 使用最低支持的分ש辨率
+                        outputFormat: 'png'
+                    },
+                    (progress) => {
+                        console.log('进度更新:', progress);
+                        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                        result.innerHTML = `<p>进度: ${progress.message || '生成中...'} (已用时: ${elapsed}秒)</p>`;
+                    }
+                );
+
+                const totalTime = Math.floor((Date.now() - startTime) / 1000);
+                console.log('生成成功，总用时:', totalTime, '秒');
+                console.log('图片URL:', imageUrl);
+
+                // 显示结果
+                result.innerHTML = `
+                    <h3>✅ 生成成功！</h3>
+                    <p><strong>总用时:</strong> ${totalTime} 秒</p>
+                    <div style="position: relative; display: inline-block; margin-top: 10px;">
+                        <img src="${imageUrl}" style="max-width: 300px; border: 2px solid #4CAF50; border-radius: 8px;">
+                        <div style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.7); color: white; padding: 5px 10px; border-radius: 15px; font-size: 12px;">Result Review</div>
+                    </div>
+                    <p style="margin-top: 10px;">
+                        <strong>图片URL:</strong>
+                        <a href="${imageUrl}" target="_blank" style="word-break: break-all;">${imageUrl}</a>
+                    </p>
+                `;
+
+            } catch (error) {
+                const totalTime = Math.floor((Date.now() - startTime) / 1000);
+                console.error('生成失败:', error);
+                result.innerHTML = `
+                    <p style="color: red;">
+                        ❌ 生成失败 (用时: ${totalTime}秒)<br>
+                        错误: ${error.message}
+                    </p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>

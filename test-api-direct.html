@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>直接API测试</title>
+    <style>
+        body { font-family: Arial; padding: 20px; }
+        button { padding: 10px 20px; margin: 10px 0; }
+        #result { margin-top: 20px; padding: 10px; background: #f0f0f0; }
+    </style>
+</head>
+<body>
+    <h1>直接API测试</h1>
+    <button onclick="testDirectAPI()">测试直接API调用</button>
+    <div id="result"></div>
+
+    <script>
+        async function testDirectAPI() {
+            const result = document.getElementById('result');
+            const apiKey = prompt('请输入API密钥:');
+
+            if (!apiKey) {
+                result.textContent = '未输入API密钥';
+                return;
+            }
+
+            try {
+                result.textContent = '正在测试...';
+
+                // 直接调用服务器API
+                const response = await fetch('http://localhost:3002/api/create-task', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: '一个简单的苹果',
+                            aspect_ratio: '1:1',
+                            resolution: '1K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                result.innerHTML = `
+                    <h3>API响应:</h3>
+                    <pre>${JSON.stringify(data, null, 2)}</pre>
+                `;
+
+                if (data.code === 200 && data.data && data.data.taskId) {
+                    result.innerHTML += `<h3 style="color: green;">✅ 任务ID: ${data.data.taskId}</h3>`;
+                }
+
+            } catch (error) {
+                result.innerHTML = `<p style="color: red;">错误: ${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

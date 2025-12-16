@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>调试页面 - API连接测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 10px 20px;
+            margin: 10px 5px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        input[type="text"], input[type="password"] {
+            width: 100%;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .result {
+            background: #f0f0f0;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 4px;
+            font-family: monospace;
+            white-space: pre-wrap;
+            word-break: break-all;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .success {
+            border: 1px solid #4CAF50;
+            background: #f1f8e9;
+        }
+        .error {
+            border: 1px solid #f44336;
+            background: #ffebee;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔍 API调试工具</h1>
+
+    <div class="section">
+        <h2>1. 设置API密钥</h2>
+        <input type="password" id="apiKeyInput" placeholder="请输入Nano Banana Pro API密钥">
+        <button onclick="saveApiKey()">保存密钥</button>
+        <div id="apiKeyStatus"></div>
+    </div>
+
+    <div class="section">
+        <h2>2. 测试服务器连接</h2>
+        <button onclick="testConnection()">测试连接</button>
+        <div id="connectionResult"></div>
+    </div>
+
+    <div class="section">
+        <h2>3. 测试创建任务</h2>
+        <button onclick="testCreateTask()">创建测试任务</button>
+        <div id="createResult"></div>
+        <div id="taskId" style="margin-top: 10px;"></div>
+    </div>
+
+    <div class="section">
+        <h2>4. 查询任务状态</h2>
+        <input type="text" id="taskIdInput" placeholder="输入任务ID">
+        <button onclick="testQueryStatus()">查询状态</button>
+        <div id="queryResult"></div>
+    </div>
+
+    <div class="section">
+        <h2>5. 完整测试（生成简单图片）</h2>
+        <button onclick="testFullFlow()">完整流程测试</button>
+        <div id="fullFlowResult"></div>
+    </div>
+
+    <script>
+        // 保存API密钥
+        function saveApiKey() {
+            const apiKey = document.getElementById('apiKeyInput').value.trim();
+            if (!apiKey) {
+                showResult('apiKeyStatus', '请输入API密钥', 'error');
+                return;
+            }
+
+            localStorage.setItem('nanoBananaAPIKey', apiKey);
+            showResult('apiKeyStatus', 'API密钥已保存 ✓', 'success');
+        }
+
+        // 检查API密钥
+        function getApiKey() {
+            return localStorage.getItem('nanoBananaAPIKey') || '';
+        }
+
+        // 显示结果
+        function showResult(elementId, message, type = '') {
+            const element = document.getElementById(elementId);
+            element.innerHTML = `<div class="result ${type}">${new Date().toLocaleTimeString()} - ${message}</div>`;
+        }
+
+        // 测试连接
+        async function testConnection() {
+            showResult('connectionResult', '正在测试连接...');
+
+            try {
+                const response = await fetch('http://localhost:3000/health');
+
+                if (response.ok) {
+                    const data = await response.json();
+                    showResult('connectionResult', `连接成功！\n${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    showResult('connectionResult', `连接失败: ${response.status} ${response.statusText}`, 'error');
+                }
+            } catch (error) {
+                showResult('connectionResult', `连接错误: ${error.message}\n\n请确保服务器已启动 (cd server && npm start)`, 'error');
+            }
+        }
+
+        // 测试创建任务
+        async function testCreateTask() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                showResult('createResult', '请先设置API密钥', 'error');
+                return;
+            }
+
+            showResult('createResult', '正在创建测试任务...');
+
+            const testPrompt = "A simple cartoon apple";
+
+            try {
+                const response = await fetch('http://localhost:3000/api/create-task', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: testPrompt,
+                            aspect_ratio: '1:1',
+                            resolution: '1K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.code === 200) {
+                    showResult('createResult', `任务创建成功！\n${JSON.stringify(data, null, 2)}`, 'success');
+                    document.getElementById('taskId').innerHTML = `<strong>任务ID:</strong> ${data.data.taskId}`;
+                } else {
+                    showResult('createResult', `任务创建失败:\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult('createResult', `请求错误: ${error.message}`, 'error');
+            }
+        }
+
+        // 测试查询状态
+        async function testQueryStatus() {
+            const taskId = document.getElementById('taskIdInput').value.trim();
+            if (!taskId) {
+                showResult('queryResult', '请输入任务ID', 'error');
+                return;
+            }
+
+            showResult('queryResult', '正在查询任务状态...');
+
+            try {
+                const response = await fetch(`http://localhost:3000/api/task-status/${taskId}`);
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showResult('queryResult', `查询结果:\n${JSON.stringify(data, null, 2)}`, 'success');
+                } else {
+                    showResult('queryResult', `查询失败: ${response.status}\n${JSON.stringify(data, null, 2)}`, 'error');
+                }
+            } catch (error) {
+                showResult('queryResult', `请求错误: ${error.message}`, 'error');
+            }
+        }
+
+        // 完整流程测试
+        async function testFullFlow() {
+            const apiKey = getApiKey();
+            if (!apiKey) {
+                showResult('fullFlowResult', '请先设置API密钥', 'error');
+                return;
+            }
+
+            showResult('fullFlowResult', '开始完整流程测试...');
+
+            // 第1步：创建任务
+            try {
+                showResult('fullFlowResult', '步骤1: 创建任务...', 'pending');
+
+                const createResponse = await fetch('http://localhost:3000/api/create-task', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: "A simple cartoon banana",
+                            aspect_ratio: '1:1',
+                            resolution: '1K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const createData = await createResponse.json();
+
+                if (!createResponse.ok || createData.code !== 200) {
+                    throw new Error(`创建任务失败: ${JSON.stringify(createData)}`);
+                }
+
+                const taskId = createData.data.taskId;
+                showResult('fullFlowResult', `步骤1: 任务创建成功! ID: ${taskId}`, 'success');
+
+                // 第2步：轮询任务状态
+                showResult('fullFlowResult', '步骤2: 轮询任务状态...', 'pending');
+
+                const maxAttempts = 30;
+                let attempts = 0;
+
+                while (attempts < maxAttempts) {
+                    await new Promise(resolve => setTimeout(resolve, 2000));
+
+                    const statusResponse = await fetch(`http://localhost:3000/api/task-status/${taskId}`);
+                    const statusData = await statusResponse.json();
+
+                    if (statusData.data.state === 'success') {
+                        const result = JSON.parse(statusData.data.resultJson);
+                        showResult('fullFlowResult', `✅ 完整流程测试成功!\n图片URL: ${result.resultUrls[0]}`, 'success');
+                        return;
+                    } else if (statusData.data.state === 'fail') {
+                        throw new Error(`任务失败: ${statusData.data.failMsg}`);
+                    }
+
+                    showResult('fullFlowResult', `步骤2: 轮询中... (${attempts + 1}/${maxAttempts}) - 状态: ${statusData.data.state}`);
+                    attempts++;
+                }
+
+                throw new Error('任务超时');
+
+            } catch (error) {
+                showResult('fullFlowResult', `❌ 完整流程测试失败:\n${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载时检查已有的API密钥
+        window.onload = function() {
+            const savedKey = getApiKey();
+            if (savedKey) {
+                document.getElementById('apiKeyInput').value = savedKey;
+                showResult('apiKeyStatus', `已有API密钥 (${savedKey.substring(0, 10)}...)`, 'success');
+            }
+        };
+    </script>
+</body>
+</html>

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>连接测试</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        .test {
+            background: #f0f0f0;
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+        }
+        pre {
+            background: #f5f5f5;
+            padding: 10px;
+            overflow-x: auto;
+        }
+        button {
+            padding: 10px 20px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin: 5px;
+        }
+        button:hover {
+            background: #45a049;
+        }
+    </style>
+</head>
+<body>
+    <h1>🔧 服务器连接诊断</h1>
+
+    <button onclick="testHealth()">测试健康检查</button>
+    <button onclick="testCreateTask()">测试创建任务</button>
+    <button onclick="testWithRealAPI()">使用真实API测试</button>
+
+    <div id="results"></div>
+
+    <script>
+        async function log(message, type = 'info') {
+            const results = document.getElementById('results');
+            const timestamp = new Date().toLocaleTimeString();
+            const div = document.createElement('div');
+            div.className = `test ${type}`;
+            div.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            results.appendChild(div);
+
+            if (typeof message === 'object') {
+                const pre = document.createElement('pre');
+                pre.textContent = JSON.stringify(message, null, 2);
+                div.appendChild(pre);
+            }
+        }
+
+        async function testHealth() {
+            log('开始测试健康检查...');
+            try {
+                const response = await fetch('http://localhost:3001/health');
+                const data = await response.json();
+                log(`健康检查成功: ${response.status}`, 'success');
+                log(data);
+            } catch (error) {
+                log(`健康检查失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testCreateTask() {
+            log('开始测试创建任务...');
+            try {
+                const response = await fetch('http://localhost:3001/api/create-task', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer test-key'
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: '测试提示词',
+                            aspect_ratio: '1:1',
+                            resolution: '1K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const text = await response.text();
+                log(`创建任务响应: ${response.status}`);
+
+                try {
+                    const data = JSON.parse(text);
+                    log(data);
+                } catch {
+                    log(`响应文本: ${text}`);
+                }
+            } catch (error) {
+                log(`创建任务失败: ${error.message}`, 'error');
+            }
+        }
+
+        async function testWithRealAPI() {
+            log('开始使用真实API测试...');
+            const apiKey = document.getElementById('apiKey')?.value || 'nb-5pYz0K4mK2N8oX9T3qL7VfR6JhGgDzW1E';
+
+            try {
+                // 1. 创建任务
+                log('步骤1: 创建任务...');
+                const createResponse = await fetch('http://localhost:3001/api/create-task', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${apiKey}`
+                    },
+                    body: JSON.stringify({
+                        model: 'nano-banana-pro',
+                        input: {
+                            prompt: '一个简单的苹果，卡通风格',
+                            aspect_ratio: '1:1',
+                            resolution: '1K',
+                            output_format: 'png'
+                        }
+                    })
+                });
+
+                const createText = await createResponse.text();
+                log(`创建响应: ${createResponse.status}`);
+
+                let createData;
+                try {
+                    createData = JSON.parse(createText);
+                } catch {
+                    log(`创建失败: ${createText}`, 'error');
+                    return;
+                }
+
+                if (createData.code === 200) {
+                    const taskId = createData.data.taskId;
+                    log(`任务创建成功: ${taskId}`, 'success');
+
+                    // 2. 查询状态
+                    log('步骤2: 查询任务状态...');
+                    const statusResponse = await fetch(`http://localhost:3001/api/task-status/${taskId}`, {
+                        headers: {
+                            'Authorization': `Bearer ${apiKey}`
+                        }
+                    });
+
+                    const statusText = await statusResponse.text();
+                    log(`状态响应: ${statusResponse.status}`);
+
+                    try {
+                        const statusData = JSON.parse(statusText);
+                        log(statusData);
+
+                        if (statusData.code === 401) {
+                            log('❌ 授权失败 - API密钥可能无效', 'error');
+                        }
+                    } catch {
+                        log(`状态解析失败: ${statusText}`, 'error');
+                    }
+                } else {
+                    log(`创建失败: ${createText}`, 'error');
+                }
+            } catch (error) {
+                log(`测试失败: ${error.message}`, 'error');
+            }
+        }
+
+        // 页面加载时自动测试健康检查
+        window.onload = () => {
+            testHealth();
+        };
+    </script>
+</body>
+</html>

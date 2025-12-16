@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>刷新缓存测试 - 2025版</title>
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 30px;
+            margin: 20px 0;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .cache-info {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border-left: 4px solid #2196F3;
+        }
+        .timestamp {
+            color: #666;
+            font-size: 14px;
+            margin-top: 10px;
+        }
+        .version-info {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            border-left: 4px solid #ffc107;
+        }
+        button {
+            background: #4CAF50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background 0.3s;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        input {
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 6px;
+            font-size: 16px;
+            width: 300px;
+        }
+        input:focus {
+            outline: none;
+            border-color: #4CAF50;
+        }
+        #testResult {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            min-height: 100px;
+        }
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #3498db;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <h1>🔄 刷新缓存测试 - 2025版</h1>
+
+    <div class="cache-info">
+        <h3>⚠️ 缓存问题解决方案</h3>
+        <p>此页面使用多重缓存刷新机制确保加载最新代码：</p>
+        <ul>
+            <li>HTTP Meta 标签禁用缓存</li>
+            <li>动态时间戳参数</li>
+            <li>随机数参数</li>
+            <li>强制刷新 JS 文件</li>
+        </ul>
+        <div class="version-info">
+            <strong>当前时间戳：</strong> <span id="timestamp"></span>
+        </div>
+    </div>
+
+    <div class="test-section">
+        <h2>🔑 API密钥设置</h2>
+        <input type="password" id="apiKeyInput" placeholder="请输入API密钥">
+        <button onclick="saveKey()">保存密钥</button>
+        <div id="keyStatus" style="margin-top: 10px;"></div>
+    </div>
+
+    <div class="test-section">
+        <h2>🚀 快速测试生成</h2>
+        <p>使用简单提示词和正确的分辨率参数进行测试</p>
+        <button onclick="testQuickGeneration()" id="generateBtn">快速测试生成</button>
+        <div id="testResult"></div>
+    </div>
+
+    <!-- 内联关键代码以避免缓存问题 -->
+    <script>
+        // 显示当前时间戳
+        const now = new Date();
+        const timestamp = now.getTime();
+        document.getElementById('timestamp').textContent = now.toISOString();
+
+        // 生成随机数
+        const random = Math.floor(Math.random() * 1000000);
+
+        // 创建脚本加载函数
+        function loadScript(src) {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = `${src}?t=${timestamp}&r=${random}`;
+                script.onload = resolve;
+                script.onerror = reject;
+                document.head.appendChild(script);
+            });
+        }
+
+        // 依次加载所有脚本
+        async function loadAllScripts() {
+            try {
+                console.log('开始加载脚本...');
+                await loadScript('js/pinyinHelper.js');
+                await loadScript('js/themeVocabulary.js');
+                await loadScript('js/promptGenerator.js');
+                await loadScript('js/nanoBananaAPI.js');
+                await loadScript('js/app.js');
+                console.log('所有脚本加载完成');
+                checkAPIKey();
+            } catch (error) {
+                console.error('脚本加载失败:', error);
+                document.getElementById('testResult').innerHTML =
+                    '<p style="color: red;">❌ 脚本加载失败，请检查文件是否存在</p>';
+            }
+        }
+
+        function saveKey() {
+            const input = document.getElementById('apiKeyInput');
+            const key = input.value.trim();
+
+            if (!key) {
+                alert('请输入API密钥');
+                return;
+            }
+
+            localStorage.setItem('nanoBananaAPIKey', key);
+            input.value = '';
+            document.getElementById('keyStatus').innerHTML =
+                '<span style="color: green;">✅ API密钥已保存</span>';
+
+            // 清除可能的旧缓存
+            console.clear();
+            console.log('API密钥已更新，缓存已清除');
+        }
+
+        function checkAPIKey() {
+            const status = document.getElementById('keyStatus');
+            if (window.nanoBananaAPI && window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                status.innerHTML = '<span style="color: green;">✅ API密钥已设置</span>';
+            } else {
+                status.innerHTML = '<span style="color: orange;">⚠️ 请输入API密钥</span>';
+            }
+        }
+
+        async function testQuickGeneration() {
+            const result = document.getElementById('testResult');
+            const button = document.getElementById('generateBtn');
+            const startTime = Date.now();
+
+            // 禁用按钮
+            button.disabled = true;
+            button.innerHTML = '<span class="loading"></span> 生成中...';
+
+            try {
+                // 检查API密钥
+                if (!window.nanoBananaAPI || !window.nanoBananaAPI.APIKeyManager.hasKey()) {
+                    result.innerHTML = '<p style="color: red;">请先设置API密钥</p>';
+                    return;
+                }
+
+                result.innerHTML = '<p>🚀 开始快速测试生成...</p>';
+
+                // 使用非常简单的提示词
+                const simplePrompt = '一个红苹果，卡通风格，白色背景';
+
+                console.log('=== 开始生成 ===');
+                console.log('时间:', new Date().toISOString());
+                console.log('API密钥状态:', window.nanoBananaAPI.APIKeyManager.hasKey() ? '已设置' : '未设置');
+                console.log('提示词:', simplePrompt);
+
+                // 确保使用正确的分辨率参数
+                const options = {
+                    aspectRatio: '1:1',
+                    resolution: '1K',  // 明确使用 1K
+                    outputFormat: 'png'
+                };
+
+                console.log('生成参数:', options);
+
+                const imageUrl = await window.nanoBananaAPI.generateImage(
+                    simplePrompt,
+                    options,
+                    (progress) => {
+                        console.log('进度更新:', progress);
+                        const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                        result.innerHTML = `<p>⏳ 进度: ${progress.message || '生成中...'} (已用时: ${elapsed}秒)</p>`;
+                    }
+                );
+
+                const totalTime = Math.floor((Date.now() - startTime) / 1000);
+                console.log('=== 生成成功 ===');
+                console.log('总用时:', totalTime, '秒');
+                console.log('图片URL:', imageUrl);
+
+                // 显示结果
+                result.innerHTML = `
+                    <h3 style="color: green;">✅ 生成成功！</h3>
+                    <p><strong>总用时:</strong> ${totalTime} 秒</p>
+                    <div style="position: relative; display: inline-block; margin-top: 20px; border: 3px solid #4CAF50; border-radius: 10px; overflow: hidden;">
+                        <img src="${imageUrl}" style="max-width: 400px; display: block;" alt="生成的图片">
+                        <div style="position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.8); color: white; padding: 8px 15px; border-radius: 20px; font-size: 14px; font-weight: bold;">Result Review</div>
+                    </div>
+                    <p style="margin-top: 20px;">
+                        <strong>图片URL:</strong><br>
+                        <a href="${imageUrl}" target="_blank" style="word-break: break-all; color: #2196F3;">${imageUrl}</a>
+                    </p>
+                `;
+
+            } catch (error) {
+                const totalTime = Math.floor((Date.now() - startTime) / 1000);
+                console.error('=== 生成失败 ===');
+                console.error('错误:', error);
+                console.error('用时:', totalTime, '秒');
+
+                result.innerHTML = `
+                    <h3 style="color: red;">❌ 生成失败</h3>
+                    <p><strong>用时:</strong> ${totalTime} 秒</p>
+                    <p style="color: red; background: #ffebee; padding: 10px; border-radius: 5px;">
+                        <strong>错误信息:</strong> ${error.message}
+                    </p>
+                    <details style="margin-top: 10px;">
+                        <summary>查看详细错误（点击展开）</summary>
+                        <pre style="background: #f5f5f5; padding: 10px; border-radius: 5px; overflow-x: auto;">${error.stack || '无堆栈信息'}</pre>
+                    </details>
+                `;
+            } finally {
+                // 恢复按钮
+                button.disabled = false;
+                button.innerHTML = '快速测试生成';
+            }
+        }
+
+        // 页面加载完成后加载脚本
+        window.addEventListener('load', () => {
+            loadAllScripts();
+        });
+    </script>
+</body>
+</html>
